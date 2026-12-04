@@ -128,6 +128,10 @@ export function ModelSelect(
   const currentChoice = choices[selectedIndex]
   const reasoning = currentChoice?.model.reasoning
   const effectiveEffort = state.current?.reasoningEffort ?? reasoning?.defaultEffort
+  // Fast mode is offered only where the Host reports the route can serve it.
+  const fastCapable = currentChoice?.model.fastMode === true
+  const fastActive = fastCapable && state.current?.speed === 'fast'
+  const ultracodeActive = state.current?.ultracode === true
   const effortLabel = currentChoice === undefined
     ? undefined
     : reasoning === undefined
@@ -388,8 +392,31 @@ export function ModelSelect(
       provider: state.current.provider,
       model: state.current.model,
       ...effort === undefined ? {} : { reasoningEffort: effort },
+      ...state.current.speed === 'fast' ? { speed: 'fast' as const } : {},
     }
     submit(selection)
+  }
+
+  const toggleUltracode = (): void => {
+    if (state.current === null) return
+    const next = state.current.ultracode !== true
+    submit({
+      provider: state.current.provider,
+      model: state.current.model,
+      ...state.current.reasoningEffort === undefined ? {} : { reasoningEffort: state.current.reasoningEffort },
+      ...state.current.speed === 'fast' ? { speed: 'fast' as const } : {},
+      ...next ? { ultracode: true } : {},
+    })
+  }
+
+  const toggleFast = (): void => {
+    if (state.current === null || !fastCapable) return
+    submit({
+      provider: state.current.provider,
+      model: state.current.model,
+      ...state.current.reasoningEffort === undefined ? {} : { reasoningEffort: state.current.reasoningEffort },
+      ...state.current.speed === 'fast' ? {} : { speed: 'fast' as const },
+    })
   }
 
   const waiting = currentChoice === undefined && state.status === 'loading'
@@ -468,6 +495,7 @@ export function ModelSelect(
           {currentChoice === undefined ? modelLabel : renderModelLabel(currentChoice.group.provider, currentChoice.model, 'trigger', true)}
         </span>
         {effortLabel !== undefined && <span className={css.triggerEffort}>{effortLabel}</span>}
+        {fastActive && <span className={css.triggerEffort}>{t('speed.fast')}</span>}
         {busy
           ? <StateDot state="ongoing" />
           : <IconChevronDownOutlineRegular className={clsx(css.chevron, open && css.chevronOpen)} />}
@@ -502,6 +530,16 @@ export function ModelSelect(
                   <IconChevronRightOutlineRegular className={css.cellChevron} />
                 </button>
               )}
+              {fastCapable && (
+                <button ref={itemRef()} type="button" role="menuitem" className={css.cell} onClick={toggleFast}>
+                  <span className={css.cellLabel}>{t('menu.speed')}</span>
+                  <span className={css.cellValue}>{fastActive ? t('speed.fast') : t('speed.standard')}</span>
+                </button>
+              )}
+              <button ref={itemRef()} type="button" role="menuitem" className={css.cell} onClick={toggleUltracode}>
+                <span className={css.cellLabel}>{t('menu.ultracode')}</span>
+                <span className={css.cellValue}>{ultracodeActive ? t('ultracode.on') : t('ultracode.off')}</span>
+              </button>
               {renderSlot('conversation.input.model.options', {
                 locked: locked || busy,
                 dismiss: () => {

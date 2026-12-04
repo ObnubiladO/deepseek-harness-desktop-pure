@@ -29,8 +29,20 @@ export interface ModelSelectionProjectionState {
  * @param reasoningEffort - explicit effort; omission follows adapter defaults.
  * @returns a detached selection.
  */
-function toSelection(provider: string, model: string, reasoningEffort: ReasoningEffortId | undefined): ModelSelection {
-  return { provider, model, ...reasoningEffort === undefined ? {} : { reasoningEffort } }
+function toSelection(
+  provider: string,
+  model: string,
+  reasoningEffort: ReasoningEffortId | undefined,
+  speed: 'fast' | undefined,
+  ultracode: boolean | undefined,
+): ModelSelection {
+  return {
+    provider,
+    model,
+    ...reasoningEffort === undefined ? {} : { reasoningEffort },
+    ...speed === undefined ? {} : { speed },
+    ...ultracode === undefined ? {} : { ultracode },
+  }
 }
 
 /**
@@ -51,18 +63,22 @@ function sameRoute(left: ModelSelection, right: ModelSelection): boolean {
  */
 function sameModelSelection(left: ModelSelection | null, right: ModelSelection | null): boolean {
   return left === right || (left !== null && right !== null
-    && sameRoute(left, right) && left.reasoningEffort === right.reasoningEffort)
+    && sameRoute(left, right) && left.reasoningEffort === right.reasoningEffort && left.speed === right.speed
+    && left.ultracode === right.ultracode)
 }
 
 /** Selection a recorded request used, omitting an effort the adapter defaulted. */
 function selectionOfHeader({ config, adapterDefaults }: EpochHeader): ModelSelection {
-  return toSelection(config.provider, config.model, adapterDefaults?.reasoningEffort === true ? undefined : config.reasoningEffort)
+  const effort = adapterDefaults?.reasoningEffort === true ? undefined : config.reasoningEffort
+  return toSelection(config.provider, config.model, effort, config.speed, config.ultracode)
 }
 
 const selectionSchema = z.object({
   provider: z.string().min(1),
   model: z.string().min(1),
   reasoningEffort: z.string().min(1).transform(ReasoningEffortId).exactOptional(),
+  speed: z.literal('fast').exactOptional(),
+  ultracode: z.boolean().exactOptional(),
 }).nullable()
 
 /**
@@ -105,13 +121,13 @@ export class AgentModel implements Model {
   current(): Readonly<ModelSelection> | undefined {
     const recorded = this.recordedSelection()
     if (recorded !== null) return { ...recorded }
-    const { provider, model, reasoningEffort } = this.options
-    return provider && model ? toSelection(provider, model, reasoningEffort) : undefined
+    const { provider, model, reasoningEffort, speed, ultracode } = this.options
+    return provider && model ? toSelection(provider, model, reasoningEffort, speed, ultracode) : undefined
   }
 
   select(selection: Readonly<ModelSelection>): void {
     if (sameModelSelection(this.recordedSelection(), selection)) return
-    this.session.append('model/selection', toSelection(selection.provider, selection.model, selection.reasoningEffort))
+    this.session.append('model/selection', toSelection(selection.provider, selection.model, selection.reasoningEffort, selection.speed, selection.ultracode))
   }
 
   private recordedSelection(): ModelSelection | null {
