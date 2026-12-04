@@ -28,16 +28,28 @@ export interface Config {
   model: Volatile<string>
   /** Adapter-owned reasoning effort; omission follows the provider default. */
   reasoningEffort: Volatile<string | undefined>
+  /** Fast mode for the default selection; omission leaves standard speed. */
+  speed: Volatile<string | undefined>
+  /** Whether the default selection orchestrates substantive tasks as workflows. */
+  ultracode: Volatile<boolean | undefined>
 }
 
 /** Project stored settings onto the Agent-facing selection type. */
-function selection(settings: { provider: string; model: string; reasoningEffort?: string }): ModelSelection {
+function selection(settings: {
+  provider: string
+  model: string
+  reasoningEffort?: string
+  speed?: string
+  ultracode?: boolean
+}): ModelSelection {
   return {
     provider: settings.provider,
     model: settings.model,
     ...settings.reasoningEffort === undefined
       ? {}
       : { reasoningEffort: ReasoningEffortId(settings.reasoningEffort) },
+    ...settings.speed === undefined ? {} : { speed: 'fast' as const },
+    ...settings.ultracode === undefined ? {} : { ultracode: settings.ultracode },
   }
 }
 
@@ -52,6 +64,8 @@ export class AgentDefaultModelConfig extends Service {
     provider: z.string().required().volatile(),
     model: z.string().required().volatile(),
     reasoningEffort: z.string().volatile(),
+    speed: z.string().volatile(),
+    ultracode: z.boolean().volatile(),
   })
 
   constructor(private readonly ownerContext: Context, private config: Config) {
@@ -66,9 +80,13 @@ export class AgentDefaultModelConfig extends Service {
    */
   currentSelection(): ModelSelection {
     const reasoningEffort = this.config.reasoningEffort.get()
+    const speed = this.config.speed.get()
+    const ultracode = this.config.ultracode.get()
     return selection({
       provider: this.config.provider.get(), model: this.config.model.get(),
       ...reasoningEffort === undefined ? {} : { reasoningEffort },
+      ...speed === undefined ? {} : { speed },
+      ...ultracode === undefined ? {} : { ultracode },
     })
   }
 
@@ -87,6 +105,8 @@ export class AgentDefaultModelConfig extends Service {
     const config = {
       provider: next.provider, model: next.model,
       ...next.reasoningEffort === undefined ? {} : { reasoningEffort: String(next.reasoningEffort) },
+      ...next.speed === undefined ? {} : { speed: next.speed },
+      ...next.ultracode === undefined ? {} : { ultracode: next.ultracode },
     }
     const saved = this.saves.then(() => editor.edit(entry, () => config))
     this.saves = saved.catch(() => {})

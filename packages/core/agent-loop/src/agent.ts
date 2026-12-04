@@ -631,7 +631,7 @@ export class ReactLoopAgent implements Agent {
       // oxlint-disable-next-line typescript/no-non-null-assertion -- the instance logged the header it now folds
       ? requestProposal(session.requestHeader()!)
       : maxTokens === undefined ? {} : { maxTokens }
-    const { provider: _provider, model: _model, reasoningEffort: _effort, ...controls } = persisted
+    const { provider: _provider, model: _model, reasoningEffort: _effort, speed: _speed, ultracode: _ultracode, ...controls } = persisted
     const seedConfig = deepFreeze(structuredClone({ ...controls, ...selection }))
     const proposedConfig = await this.dispatch.waterfall(
       'agent/request', { turn, step, signal },
@@ -640,6 +640,12 @@ export class ReactLoopAgent implements Agent {
     signal.throwIfAborted()
     if (proposedConfig.provider !== selection.provider || proposedConfig.model !== selection.model) {
       throw new Error(`agent "${this.id}": agent/request proposed "${proposedConfig.provider}/${proposedConfig.model}" after step preparation fixed "${selection.provider}/${selection.model}"; use agent.model.select() before step preparation`)
+    }
+    if ((proposedConfig.ultracode === true) !== (selection.ultracode === true)) {
+      throw new Error(`agent "${this.id}": agent/request proposed a different ultracode setting than the prepared step; use agent.model.select() before step preparation`)
+    }
+    if (proposedConfig.speed !== selection.speed) {
+      throw new Error(`agent "${this.id}": agent/request proposed speed "${proposedConfig.speed ?? 'standard'}" after step preparation fixed "${selection.speed ?? 'standard'}"; use agent.model.select() before step preparation`)
     }
     if (proposedConfig.reasoningEffort !== selection.reasoningEffort) {
       throw new Error(`agent "${this.id}": agent/request proposed reasoning effort "${proposedConfig.reasoningEffort ?? 'adapter default'}" after step preparation fixed "${selection.reasoningEffort ?? 'adapter default'}"; use agent.model.select() before step preparation`)

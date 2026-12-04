@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { RemoteError, SlotTestRuntime } from '@deepseek-ai/dsh-client-test-runtime'
 import { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { ModelSelection } from '@deepseek-ai/dsh-api-remotes/client'
+import type { ModelSelection, RemoteResult } from '@deepseek-ai/dsh-api-remotes/client'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { ComponentProps } from 'react'
 import type { OwnerOf } from '@deepseek-ai/dsh-client-ui-slots'
@@ -658,9 +658,10 @@ describe('ModelSelect keyboard walk', () => {
 
   it('a backward step from outside the list enters at the last row, and a closed menu leaves Tab native', () => {
     mountOpen()
-    const [modelRow, effortRow] = screen.getAllByRole('menuitem')
-    expect(fireEvent.keyDown(modelRow!, { key: 'ArrowUp' })).toBe(false)
-    expect(document.activeElement).toBe(effortRow)
+    const rows = screen.getAllByRole('menuitem')
+    expect(fireEvent.keyDown(rows[0]!, { key: 'ArrowUp' })).toBe(false)
+    // A backward step from the first row wraps to whatever the last row is.
+    expect(document.activeElement).toBe(rows.at(-1))
     const trigger = screen.getByRole('button', { name: /选择模型/ })
     fireEvent.keyDown(trigger, { key: 'Escape' })
     expect(screen.queryByRole('menu')).toBeNull()
@@ -1134,4 +1135,102 @@ it('dismisses contributed options with focus on the trigger before opening anoth
     expect(document.activeElement).toBe(trigger)
   })
   expect(screen.queryByRole('menu')).toBeNull()
+})
+
+describe('ModelSelect fast mode', () => {
+  // English stubs for the three keys this block asserts, so it does not depend on the
+  // Chinese fixtures the rest of this file uses.
+  const fastT: typeof t = (key, params) => {
+    const english: Record<string, string> = { 'menu.speed': 'Speed', 'speed.fast': 'Fast', 'speed.standard': 'Standard' }
+    return english[key] ?? t(key, params)
+  }
+  const fastState = (current: ModelDirectoryState['current'] = { provider: 'anthropic', model: 'claude-opus-5-5' }) => state({
+    current,
+    groups: [{
+      id: 'anthropic',
+      name: 'Anthropic',
+      models: [
+        { id: 'claude-opus-5-5', name: 'Claude Opus 5.5', reasoning, fastMode: true },
+        { id: 'claude-opus-4-7', name: 'Claude Opus 4.7', reasoning },
+      ],
+    }],
+  })
+
+  it('offers the speed row only where the route supports fast mode', async () => {
+    const directory = createSnapshotStore(fastState())
+    render(<ModelSelect renderSlot={renderLabel} locked={false} available directory={directory} load={vi.fn()}
+      resolveText={resolveText} select={vi.fn()} t={fastT} />)
+    fireEvent.click(screen.getByRole('button'))
+    expect(screen.getByRole('menuitem', { name: /^Speed/ })).toBeTruthy()
+
+    // A route without the capability shows no speed row at all.
+    act(() => { directory.set(fastState({ provider: 'anthropic', model: 'claude-opus-4-7' })) })
+    expect(screen.queryByRole('menuitem', { name: /^Speed/ })).toBeNull()
+  })
+
+  it('turns fast mode on and off for the current route', async () => {
+    const select = vi.fn<(selection: ModelSelection) => Promise<RemoteResult<void>>>(async () => ({ ok: true, value: undefined }))
+    const directory = createSnapshotStore(fastState())
+    render(<ModelSelect renderSlot={renderLabel} locked={false} available directory={directory} load={vi.fn()}
+      resolveText={resolveText} select={select} t={fastT} />)
+
+    fireEvent.click(screen.getByRole('button'))
+    const row = screen.getByRole('menuitem', { name: /^Speed/ })
+    expect(row.textContent).toContain('Standard')
+    fireEvent.click(row)
+    await waitFor(() => {
+      expect(select).toHaveBeenCalledWith({ provider: 'anthropic', model: 'claude-opus-5-5', speed: 'fast' })
+    })
+
+    // The recorded fast selection reads back as Fast, and toggling clears it.
+    select.mockClear()
+    act(() => { directory.set(fastState({ provider: 'anthropic', model: 'claude-opus-5-5', speed: 'fast' })) })
+    fireEvent.click(screen.getByRole('button'))
+    const active = screen.getByRole('menuitem', { name: /^Speed/ })
+    expect(active.textContent).toContain('Fast')
+    fireEvent.click(active)
+    await waitFor(() => {
+      expect(select).toHaveBeenCalledWith({ provider: 'anthropic', model: 'claude-opus-5-5' })
+    })
+  })
+})
+
+describe('ModelSelect ultracode', () => {
+  const ucT: typeof t = (key, params) => {
+    const english: Record<string, string> = {
+      'menu.ultracode': 'Ultracode', 'ultracode.on': 'On', 'ultracode.off': 'Off',
+    }
+    return english[key] ?? t(key, params)
+  }
+  it('toggles the session policy on and reads it back as on', async () => {
+    const select = vi.fn<(selection: ModelSelection) => Promise<RemoteResult<void>>>(async () => ({ ok: true, value: undefined }))
+    const directory = createSnapshotStore(state({
+      current: { provider: 'deepseek-official', model: 'deepseek-v4-flash' },
+    }))
+    render(<ModelSelect renderSlot={renderLabel} locked={false} available directory={directory} load={vi.fn()}
+      resolveText={resolveText} select={select} t={ucT} />)
+
+    fireEvent.click(screen.getByRole('button'))
+    const row = screen.getByRole('menuitem', { name: /^Ultracode/ })
+    expect(row.textContent).toContain('Off')
+    fireEvent.click(row)
+    await waitFor(() => {
+      expect(select).toHaveBeenCalledWith({ provider: 'deepseek-official', model: 'deepseek-v4-flash', ultracode: true })
+    })
+
+    // A recorded policy reads back as On, and toggling clears it again.
+    select.mockClear()
+    act(() => {
+      directory.set(state({
+        current: { provider: 'deepseek-official', model: 'deepseek-v4-flash', ultracode: true },
+      }))
+    })
+    fireEvent.click(screen.getByRole('button'))
+    const active = screen.getByRole('menuitem', { name: /^Ultracode/ })
+    expect(active.textContent).toContain('On')
+    fireEvent.click(active)
+    await waitFor(() => {
+      expect(select).toHaveBeenCalledWith({ provider: 'deepseek-official', model: 'deepseek-v4-flash' })
+    })
+  })
 })

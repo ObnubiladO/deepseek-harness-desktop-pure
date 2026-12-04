@@ -235,6 +235,37 @@ function reasoningInfo(
   }
 }
 
+/** Native header TypeErrors can echo credentials; other plugin errors own their public message. *//**
+ * Claude models that offer Fast mode through the Messages API (Anthropic documents
+ * Fable 5.2, Mythos 5.2 and Opus 5.5, with Opus 5 in research preview). Mythos is not
+ * in pi-ai's catalog, so naming it here costs nothing and keeps the rule complete.
+ */
+const CLAUDE_FAST_MODELS: ReadonlySet<string> = new Set(['claude-fable-5-2', 'claude-mythos-5-2', 'claude-opus-5-5', 'claude-opus-5'])
+
+/**
+ * Whether this route can serve Fast mode. Anthropic rejects an unsupported model
+ * outright, so there the rule is an explicit list; OpenAI downgrades an unavailable
+ * tier to standard instead of failing, so any OpenAI-owned route may offer it.
+ * @param model - the resolved model descriptor.
+ * @returns whether the route accepts a fast request.
+ */
+function offersFastMode(model: Model<Api>): boolean {
+  if (model.api === 'anthropic-messages') return CLAUDE_FAST_MODELS.has(model.id)
+  if (model.api !== 'openai-completions' && model.api !== 'openai-responses'
+    && model.api !== 'azure-openai-responses' && model.api !== 'openai-codex-responses') return false
+  return model.baseUrl.includes('api.openai.com') || model.provider === 'openai' || model.provider === 'openai-codex'
+}
+
+/**
+ * The request field that selects fast speed for this protocol: Anthropic reads
+ * `speed`, every OpenAI protocol reads `service_tier`.
+ * @param model - the resolved model descriptor.
+ * @returns the pi-ai stream option that turns fast mode on.
+ */
+function fastSpeedOption(model: Model<Api>): { speed: 'fast' } | { serviceTier: 'fast' } {
+  return model.api === 'anthropic-messages' ? { speed: 'fast' } : { serviceTier: 'fast' }
+}
+
 /** Native header TypeErrors can echo credentials; other plugin errors own their public message. */
 function requestHeaderDiagnostic(error: unknown): string {
   if (error instanceof TypeError) {
@@ -389,6 +420,7 @@ export class PiAiAdapter extends LlmAdapter {
       ...configuredMaxTokens === undefined ? {} : { defaultMaxTokens: configuredMaxTokens },
       ...reasoningInfo(resolvedModel, defaultLevel),
       ...conversationUpdates(resolvedModel),
+      ...offersFastMode(resolvedModel) ? { fastMode: true } : {},
     }
   }
 
@@ -474,9 +506,14 @@ export class PiAiAdapter extends LlmAdapter {
       })
       const events = snapshot.models.streamSimple(model, context, {
         ...profileOptions(profile, reasoning, apiKey),
+        // Fast mode: a route that cannot serve it was rejected by the seam before dispatch.
+        ...options.speed === 'fast' ? fastSpeedOption(model) : {},
         ...options.temperature === undefined ? {} : { temperature: options.temperature },
         ...options.maxTokens === undefined ? {} : { maxTokens: options.maxTokens },
         ...options.sessionId === undefined ? {} : { sessionId: String(options.sessionId) },
+        // pi-ai 1.5.1 enables Anthropic message threads (beta) for any request with a sessionId.
+        // DeepDive adopts pi-ai ahead of upstream for its catalog only, so requests stay complete.
+        disableContinuation: true,
         signal: watchdog.signal,
         headers: requestHeaders(profile.headers, options, model.baseUrl, this.config.prepareHeaders),
       })
