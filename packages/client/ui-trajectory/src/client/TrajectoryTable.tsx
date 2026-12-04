@@ -3203,6 +3203,18 @@ export function TrajectoryTable({
                       </dd>
                     </div>
                   )}
+                  {selectedRequestInfo.requestConfig?.speed !== undefined && (
+                    <div>
+                      <dt>{t('details.speed')}</dt>
+                      <dd>{selectedRequestInfo.requestConfig.speed === 'fast' ? t('details.speedFast') : t('details.speedStandard')}</dd>
+                    </div>
+                  )}
+                  {selectedRequestInfo.requestConfig?.ultracode === true && (
+                    <div>
+                      <dt>{t('details.ultracode')}</dt>
+                      <dd>{t('details.ultracodeOn')}</dd>
+                    </div>
+                  )}
                   <div>
                     <dt>{t('details.toolCalls')}</dt>
                     <dd>{selectedRequestToolCalls}</dd>

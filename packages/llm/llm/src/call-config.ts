@@ -15,6 +15,13 @@ const AGENT_LOOP_REQUESTS = new WeakSet<GenerateOptions>()
 /** Concrete generation settings; omitted controls use the selected route's defaults. */
 export interface LlmCallControls {
   reasoningEffort?: ReasoningEffortId
+  /** `fast` requests the route's premium low-latency tier; absent leaves standard speed. */
+  speed?: 'fast'
+  /**
+   * Session policy recorded with the request header so a recorded selection can be
+   * reconstructed; adapters never send it to a provider.
+   */
+  ultracode?: boolean
   temperature?: number
   maxTokens?: number
   stop?: string[]
@@ -69,6 +76,8 @@ export function callConfigEquals(a: LlmCallConfig, b: LlmCallConfig): boolean {
     a.provider !== b.provider
     || a.model !== b.model
     || a.reasoningEffort !== b.reasoningEffort
+    || a.speed !== b.speed
+    || a.ultracode !== b.ultracode
     || a.temperature !== b.temperature
     || a.maxTokens !== b.maxTokens
   ) return false

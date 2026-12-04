@@ -37,6 +37,22 @@ import { inboxProjectionDefinition } from './inbox.ts'
 import { DEFAULT_MAX_PARALLEL_TOOL_CALLS } from './constants.ts'
 import type {} from './runtime-context.ts'
 
+/**
+ * Guidance assembled into the system prompt while a Session runs with Ultracode on.
+ * Kept as an array so each rule stays readable and lintable.
+ */
+const ULTRACODE_DIRECTIVE = [
+  'Ultracode is on for this session. Before acting on a request, classify it.',
+  'Trivial requests - a single-file change, a plain question, or a direct answer - may be handled directly, and say in one line that it is small while Ultracode is on.',
+  'Every other request is substantive and must be carried by a real workflow: call the workflow tool before any other action and let the workflow do the actual work, not merely planning or review.',
+  'The workflow should coordinate discovery, planning, implementation, independent verification, and iterative fixes as the task needs.',
+  'Size the orchestration to the task. For a small but multi-step change, the main agent may make the edits while the workflow coordinates discovery and independent verification. For a complex or parallelizable task, the workflow subagents implement the changes directly.',
+  'When several agents work in parallel, isolate them with separate worktrees or explicit file ownership so their edits cannot collide.',
+  'The main agent stays responsible for orchestration, integration, and final acceptance.',
+  'A substantive request handled only with ordinary tools, or a workflow that merely planned without carrying the work, does not satisfy Ultracode.',
+  'A literal "ultracode" in a user request means it wants this workflow path regardless of size.',
+].join(' ')
+
 /** Fiber states that cannot own or serve a new lifecycle. */
 const INACTIVE_STATES: ReadonlySet<FiberState> = new Set([
   FiberState.UNLOADING,
@@ -299,6 +315,8 @@ export class AgentLoop extends Service implements AgentFactory {
       provider: z.string(),
       model: z.string(),
       reasoningEffort: z.string().min(1) as z<ReturnType<typeof ReasoningEffortId>>,
+      speed: z.string().min(1) as z<'fast'>,
+      ultracode: z.boolean(),
       maxTokens: z.number().step(1).min(1).max(Number.MAX_SAFE_INTEGER),
       cwd: z.string(),
       resumeSessionId: z.string(),
@@ -335,6 +353,13 @@ export class AgentLoop extends Service implements AgentFactory {
     ctx.effect(() => ctx.agents.setFactory(this), 'agentLoop.setFactory()')
     ctx.systemPrompt.variable('provider', context => context.modelSelection?.provider ?? context.agent?.options.provider)
     ctx.systemPrompt.variable('model', context => context.modelSelection?.model ?? context.agent?.options.model)
+    // Ultracode is a session policy, so its guidance is assembled from the captured step
+    // selection and contributes nothing while the switch is off.
+    ctx.systemPrompt.section({
+      name: 'ultracode',
+      order: 90,
+      text: context => context.modelSelection?.ultracode === true ? ULTRACODE_DIRECTIVE : '',
+    })
 
     for (const { id, sessionId, cwd, resumeSessionId, ...options } of this.config.agents) {
       const meta = cwd === undefined ? {} : { cwd }
@@ -370,10 +395,21 @@ export class AgentLoop extends Service implements AgentFactory {
   }
 
   private applyConfiguredRoute(agent: Agent, options: AgentOptions): void {
-    const { provider, model, reasoningEffort } = options
+    const { provider, model, reasoningEffort, speed, ultracode } = options
     if (!provider || !model) return
     const previous = agent.model.current()
-    const selection: ModelSelection = { provider, model, ...reasoningEffort === undefined ? {} : { reasoningEffort } }
+    const selection: ModelSelection = {
+      provider,
+      model,
+      ...reasoningEffort === undefined ? {} : { reasoningEffort },
+      ...speed === undefined ? {} : { speed },
+      ...ultracode === undefined ? {} : { ultracode },
+    }
+    if (selection.speed === undefined && previous !== undefined
+      && previous.provider === selection.provider && previous.model === selection.model
+      && previous.speed !== undefined) {
+      selection.speed = previous.speed
+    }
     if (selection.reasoningEffort === undefined && previous !== undefined
       && previous.provider === selection.provider && previous.model === selection.model
       && previous.reasoningEffort !== undefined) {

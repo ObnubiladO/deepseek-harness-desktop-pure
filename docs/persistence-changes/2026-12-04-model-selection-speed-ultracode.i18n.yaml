@@ -1,0 +1,28 @@
+# Bilingual-pair consistency record for 2026-12-04-model-selection-speed-ultracode.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/persistence-changes/2026-12-04-model-selection-speed-ultracode.md
+/:
+  en: 3d5a424ae7d7e46b
+  zh: c22a8e4a62d8cc1a
+/2026-12-04-model-selection-speed-ultracode:
+  en: 049d8477f9450a8e
+  zh: 313d258399d7823f
+/2026-12-04-model-selection-speed-ultracode/summary:
+  en: d302d92bcd848ce6
+  zh: 7303457d6c49def4
+/2026-12-04-model-selection-speed-ultracode/table-of-contents:
+  en: 6cf314a069ceb451
+  zh: 9adff678e9ecab3b
+/2026-12-04-model-selection-speed-ultracode/declaration:
+  en: 6907136f28e48c90
+  zh: 02f8298485f3d8e7
+/2026-12-04-model-selection-speed-ultracode/compatibility:
+  en: 332bf5fe585c50bd
+  zh: 5bafc8405c3523bf
+/2026-12-04-model-selection-speed-ultracode/verification:
+  en: ca4ff67c200b4b51
+  zh: 753a5a63181e0749
+/2026-12-04-model-selection-speed-ultracode/dev-note:
+  en: b75c8458928b72b9
+  zh: 003ba4e17b4b5269
