@@ -38,7 +38,7 @@ import { DEFAULT_MAX_PARALLEL_TOOL_CALLS } from './constants.ts'
 import type {} from './runtime-context.ts'
 
 /** Guidance assembled into the system prompt while a Session runs with Ultracode on. */
-const ULTRACODE_DIRECTIVE = 'Ultracode is on for this session. For every substantive task, plan and run a workflow with the workflow tool instead of working step by step, and treat a literal "ultracode" in a user request as a request to orchestrate that task as a workflow. Direct answers, small edits, and plain questions do not need one; say so and answer normally when a workflow would not help.'
+const ULTRACODE_DIRECTIVE = 'Ultracode is on for this session. Before doing anything else on a request, classify it. A substantive request — one that touches more than one file, needs investigation across the codebase, or takes several dependent steps — must start with a workflow: call the workflow tool first and let its steps do the reading, editing and verification. Do not begin a substantive request with shell exploration or with ordinary edit tools, and do not work step by step when a workflow can carry it. Only a single-file change or a plain question may be answered directly, and then say in one line that it is small while Ultracode is on. A literal "ultracode" in a user request asks for the workflow path regardless of size.'
 
 /** Fiber states that cannot own or serve a new lifecycle. */
 const INACTIVE_STATES: ReadonlySet<FiberState> = new Set([
