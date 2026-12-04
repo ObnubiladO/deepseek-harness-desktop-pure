@@ -131,6 +131,8 @@ export function ModelSelect(
   // Fast mode is offered only where the Host reports the route can serve it.
   const fastCapable = currentChoice?.model.fastMode === true
   const fastActive = fastCapable && state.current?.speed === 'fast'
+  // Ultracode is a Claude capability: the Host publishes it per model.
+  const ultracodeCapable = currentChoice?.model.ultracode === true
   const ultracodeActive = state.current?.ultracode === true
   const effortLabel = currentChoice === undefined
     ? undefined
@@ -398,7 +400,7 @@ export function ModelSelect(
   }
 
   const toggleUltracode = (): void => {
-    if (state.current === null) return
+    if (state.current === null || !ultracodeCapable) return
     const next = state.current.ultracode !== true
     submit({
       provider: state.current.provider,
@@ -536,10 +538,12 @@ export function ModelSelect(
                   <span className={css.cellValue}>{fastActive ? t('speed.fast') : t('speed.standard')}</span>
                 </button>
               )}
-              <button ref={itemRef()} type="button" role="menuitem" className={css.cell} onClick={toggleUltracode}>
-                <span className={css.cellLabel}>{t('menu.ultracode')}</span>
-                <span className={css.cellValue}>{ultracodeActive ? t('ultracode.on') : t('ultracode.off')}</span>
-              </button>
+              {ultracodeCapable && (
+                <button ref={itemRef()} type="button" role="menuitem" className={css.cell} onClick={toggleUltracode}>
+                  <span className={css.cellLabel}>{t('menu.ultracode')}</span>
+                  <span className={css.cellValue}>{ultracodeActive ? t('ultracode.on') : t('ultracode.off')}</span>
+                </button>
+              )}
               {renderSlot('conversation.input.model.options', {
                 locked: locked || busy,
                 dismiss: () => {

@@ -103,6 +103,8 @@ export class ModelDirectory {
       ...selection.reasoningEffort === undefined
         ? {}
         : { reasoningEffort: selection.reasoningEffort },
+      ...selection.speed === undefined ? {} : { speed: selection.speed },
+      ...selection.ultracode === undefined ? {} : { ultracode: selection.ultracode },
     })
     if (this.disposed || generation !== this.generation) {
       return result.ok ? { ok: true, value: undefined } : result

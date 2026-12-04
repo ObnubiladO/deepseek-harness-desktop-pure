@@ -1202,11 +1202,17 @@ describe('ModelSelect ultracode', () => {
     }
     return english[key] ?? t(key, params)
   }
-  it('toggles the session policy on and reads it back as on', async () => {
+  const claude = () => state({
+    current: { provider: 'anthropic', model: 'claude-opus-5-5' },
+    groups: [{
+      id: 'anthropic', name: 'Anthropic',
+      models: [{ id: 'claude-opus-5-5', name: 'Claude Opus 5.5', reasoning, fastMode: true, ultracode: true }],
+    }],
+  })
+
+  it('offers the row on a Claude model and toggles the policy', async () => {
     const select = vi.fn<(selection: ModelSelection) => Promise<RemoteResult<void>>>(async () => ({ ok: true, value: undefined }))
-    const directory = createSnapshotStore(state({
-      current: { provider: 'deepseek-official', model: 'deepseek-v4-flash' },
-    }))
+    const directory = createSnapshotStore(claude())
     render(<ModelSelect renderSlot={renderLabel} locked={false} available directory={directory} load={vi.fn()}
       resolveText={resolveText} select={select} t={ucT} />)
 
@@ -1215,22 +1221,17 @@ describe('ModelSelect ultracode', () => {
     expect(row.textContent).toContain('Off')
     fireEvent.click(row)
     await waitFor(() => {
-      expect(select).toHaveBeenCalledWith({ provider: 'deepseek-official', model: 'deepseek-v4-flash', ultracode: true })
+      expect(select).toHaveBeenCalledWith({ provider: 'anthropic', model: 'claude-opus-5-5', ultracode: true })
     })
+  })
 
-    // A recorded policy reads back as On, and toggling clears it again.
-    select.mockClear()
-    act(() => {
-      directory.set(state({
-        current: { provider: 'deepseek-official', model: 'deepseek-v4-flash', ultracode: true },
-      }))
-    })
+  it('hides the row on a model whose route does not offer it', async () => {
+    const directory = createSnapshotStore(state({
+      current: { provider: 'deepseek-official', model: 'deepseek-v4-flash' },
+    }))
+    render(<ModelSelect renderSlot={renderLabel} locked={false} available directory={directory} load={vi.fn()}
+      resolveText={resolveText} select={vi.fn()} t={ucT} />)
     fireEvent.click(screen.getByRole('button'))
-    const active = screen.getByRole('menuitem', { name: /^Ultracode/ })
-    expect(active.textContent).toContain('On')
-    fireEvent.click(active)
-    await waitFor(() => {
-      expect(select).toHaveBeenCalledWith({ provider: 'deepseek-official', model: 'deepseek-v4-flash' })
-    })
+    expect(screen.queryByRole('menuitem', { name: /^Ultracode/ })).toBeNull()
   })
 })

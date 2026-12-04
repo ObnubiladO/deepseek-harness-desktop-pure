@@ -249,6 +249,16 @@ const CLAUDE_FAST_MODELS: ReadonlySet<string> = new Set(['claude-fable-5-2', 'cl
  * @param model - the resolved model descriptor.
  * @returns whether the route accepts a fast request.
  */
+/**
+ * Whether this route offers Ultracode. The policy is Claude-specific: only the
+ * Messages protocol carries the Claude models it was designed for.
+ * @param model - the resolved model descriptor.
+ * @returns whether the route offers Ultracode.
+ */
+function offersUltracode(model: Model<Api>): boolean {
+  return model.api === 'anthropic-messages'
+}
+
 function offersFastMode(model: Model<Api>): boolean {
   if (model.api === 'anthropic-messages') return CLAUDE_FAST_MODELS.has(model.id)
   if (model.api !== 'openai-completions' && model.api !== 'openai-responses'
@@ -421,6 +431,7 @@ export class PiAiAdapter extends LlmAdapter {
       ...reasoningInfo(resolvedModel, defaultLevel),
       ...conversationUpdates(resolvedModel),
       ...offersFastMode(resolvedModel) ? { fastMode: true } : {},
+      ...offersUltracode(resolvedModel) ? { ultracode: true } : {},
     }
   }
 

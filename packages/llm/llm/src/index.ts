@@ -856,6 +856,7 @@ export class LlmRuntime extends TypertRemoteService {
       ...resolved.toolUpdate === undefined ? {} : { toolUpdate: resolved.toolUpdate },
       // Only a literal true is a capability claim; anything else stays standard speed.
       ...resolved.fastMode === true ? { fastMode: true } : {},
+      ...resolved.ultracode === true ? { ultracode: true } : {},
     }
     const reasoning = resolved.reasoning
     if (reasoning === undefined) return info

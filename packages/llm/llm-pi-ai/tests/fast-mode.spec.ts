@@ -53,16 +53,19 @@ async function capabilityOf(provider: string, model: string): Promise<{ fastMode
     auth: memoryAuth(),
   })
   const call = await adapter.prepareCall(provider, model)
-  return call.model.fastMode === true ? { fastMode: true } : {}
+  return {
+    ...call.model.fastMode === true ? { fastMode: true } : {},
+    ...call.model.ultracode === true ? { ultracode: true } : {},
+  }
 }
 
 describe('fast mode capability', () => {
   it('offers fast mode on the Claude models Anthropic documents and on OpenAI routes', async () => {
-    expect(await capabilityOf('anthropic', 'claude-opus-5-5')).toEqual({ fastMode: true })
-    expect(await capabilityOf('anthropic', 'claude-fable-5-2')).toEqual({ fastMode: true })
+    expect(await capabilityOf('anthropic', 'claude-opus-5-5')).toEqual({ fastMode: true, ultracode: true })
+    expect(await capabilityOf('anthropic', 'claude-fable-5-2')).toEqual({ fastMode: true, ultracode: true })
     // Opus 4.8 deprecates fast mode, and Opus 4.7 never had it.
-    expect(await capabilityOf('anthropic', 'claude-opus-4-8')).toEqual({})
-    expect(await capabilityOf('anthropic', 'claude-opus-4-7')).toEqual({})
+    expect(await capabilityOf('anthropic', 'claude-opus-4-8')).toEqual({ ultracode: true })
+    expect(await capabilityOf('anthropic', 'claude-opus-4-7')).toEqual({ ultracode: true })
     // OpenAI downgrades an unavailable tier instead of failing, so its routes may offer it.
     expect(await capabilityOf('openai', 'gpt-6.2-sol')).toEqual({ fastMode: true })
     expect(await capabilityOf('openai-codex', 'gpt-6.2-astra')).toEqual({ fastMode: true })

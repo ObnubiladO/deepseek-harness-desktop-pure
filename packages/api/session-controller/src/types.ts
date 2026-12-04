@@ -119,6 +119,8 @@ export interface ModelCatalogModel {
   readonly reasoning?: ModelReasoning
   /** Whether this route can serve Fast mode; absent means standard speed only. */
   readonly fastMode?: boolean
+  /** Whether this route offers Ultracode; absent means the policy is not offered. */
+  readonly ultracode?: boolean
   /** Provider-authored label shown beside the name; display data only. */
   readonly badge?: LlmModelBadge
 }
