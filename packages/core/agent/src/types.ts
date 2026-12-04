@@ -83,6 +83,10 @@ export interface ModelSelection {
   model: string
   /** Adapter-owned reasoning effort, or provider/default behavior when absent. */
   reasoningEffort?: ReasoningEffortId
+  /** `fast` selects the route's premium low-latency tier; absent leaves standard speed. */
+  speed?: 'fast'
+  /** Orchestrate substantive tasks as workflows instead of working step by step. */
+  ultracode?: boolean
 }
 
 /** Client view of the durable model-selection fold. */

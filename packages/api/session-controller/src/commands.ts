@@ -174,6 +174,8 @@ export class SessionCommandController {
           ...(request.reasoningEffort === undefined
             ? {}
             : { reasoningEffort: ReasoningEffortId(request.reasoningEffort) }),
+          ...(request.speed === undefined ? {} : { speed: request.speed }),
+          ...(request.ultracode === undefined ? {} : { ultracode: request.ultracode }),
         }
         await this.ctx.llm.resolveCallConfig(selected)
         agent.model.select(selected)

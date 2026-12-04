@@ -208,6 +208,10 @@ interface AgentOptions {
   model?: string
   /** Adapter-owned reasoning effort for the selected provider/model route. */
   reasoningEffort?: ReasoningEffortId | undefined
+  /** `fast` asks the route for its premium low-latency tier; absent leaves standard speed. */
+  speed?: 'fast' | undefined
+  /** Orchestrate substantive tasks as workflows instead of working step by step. */
+  ultracode?: boolean | undefined
   /** Maximum output tokens for each conversation-model request. */
   maxTokens?: number
 }
@@ -250,6 +254,10 @@ interface ModelSelection {
   model: string
   /** Adapter-owned reasoning effort, or provider/default behavior when absent. */
   reasoningEffort?: ReasoningEffortId
+  /** `fast` selects the route's premium low-latency tier; absent leaves standard speed. */
+  speed?: 'fast'
+  /** Orchestrate substantive tasks as workflows instead of working step by step. */
+  ultracode?: boolean
 }
 ```
 
