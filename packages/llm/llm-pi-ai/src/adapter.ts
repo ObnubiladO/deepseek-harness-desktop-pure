@@ -267,13 +267,14 @@ function offersFastMode(model: Model<Api>): boolean {
 }
 
 /**
- * The request field that selects fast speed for this protocol: Anthropic reads
- * `speed`, every OpenAI protocol reads `service_tier`.
+ * The request field that selects fast speed for this protocol. Anthropic reads
+ * `speed: 'fast'`; OpenAI reads `service_tier`, whose premium value is `priority`
+ * (`fast` is rejected by the Codex backend as an unsupported value).
  * @param model - the resolved model descriptor.
  * @returns the pi-ai stream option that turns fast mode on.
  */
-function fastSpeedOption(model: Model<Api>): { speed: 'fast' } | { serviceTier: 'fast' } {
-  return model.api === 'anthropic-messages' ? { speed: 'fast' } : { serviceTier: 'fast' }
+function fastSpeedOption(model: Model<Api>): { speed: 'fast' } | { serviceTier: 'priority' } {
+  return model.api === 'anthropic-messages' ? { speed: 'fast' } : { serviceTier: 'priority' }
 }
 
 /** Native header TypeErrors can echo credentials; other plugin errors own their public message. */

@@ -131,13 +131,13 @@ describe('fast mode on the wire', () => {
     expect(standard).not.toHaveProperty('speed')
   })
 
-  it('sends OpenAI service_tier on the Responses and Codex protocols', async () => {
+  it('sends the OpenAI premium tier as service_tier priority', async () => {
     const responses = await requestFor('openai', 'gpt-6.2-sol', { speed: 'fast' })
-    expect(responses.service_tier).toBe('fast')
+    expect(responses.service_tier).toBe('priority')
     expect(responses).not.toHaveProperty('speed')
 
     const codex = await requestFor('openai-codex', 'gpt-6.2-astra', { speed: 'fast' }, CODEX_TOKEN)
-    expect(codex.service_tier).toBe('fast')
+    expect(codex.service_tier).toBe('priority')
 
     const standard = await requestFor('openai', 'gpt-6.2-sol', {})
     expect(standard).not.toHaveProperty('service_tier')
