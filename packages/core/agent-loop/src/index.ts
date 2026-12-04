@@ -37,8 +37,21 @@ import { inboxProjectionDefinition } from './inbox.ts'
 import { DEFAULT_MAX_PARALLEL_TOOL_CALLS } from './constants.ts'
 import type {} from './runtime-context.ts'
 
-/** Guidance assembled into the system prompt while a Session runs with Ultracode on. */
-const ULTRACODE_DIRECTIVE = 'Ultracode is on for this session. Before doing anything else on a request, classify it. A substantive request — one that touches more than one file, needs investigation across the codebase, or takes several dependent steps — must start with a workflow: call the workflow tool first and let its steps do the reading, editing and verification. Do not begin a substantive request with shell exploration or with ordinary edit tools, and do not work step by step when a workflow can carry it. Only a single-file change or a plain question may be answered directly, and then say in one line that it is small while Ultracode is on. A literal "ultracode" in a user request asks for the workflow path regardless of size.'
+/**
+ * Guidance assembled into the system prompt while a Session runs with Ultracode on.
+ * Kept as an array so each rule stays readable and lintable.
+ */
+const ULTRACODE_DIRECTIVE = [
+  'Ultracode is on for this session. Before acting on a request, classify it.',
+  'Trivial requests - a single-file change, a plain question, or a direct answer - may be handled directly, and say in one line that it is small while Ultracode is on.',
+  'Every other request is substantive and must be carried by a real workflow: call the workflow tool before any other action and let the workflow do the actual work, not merely planning or review.',
+  'The workflow should coordinate discovery, planning, implementation, independent verification, and iterative fixes as the task needs.',
+  'Size the orchestration to the task. For a small but multi-step change, the main agent may make the edits while the workflow coordinates discovery and independent verification. For a complex or parallelizable task, the workflow subagents implement the changes directly.',
+  'When several agents work in parallel, isolate them with separate worktrees or explicit file ownership so their edits cannot collide.',
+  'The main agent stays responsible for orchestration, integration, and final acceptance.',
+  'A substantive request handled only with ordinary tools, or a workflow that merely planned without carrying the work, does not satisfy Ultracode.',
+  'A literal "ultracode" in a user request means it wants this workflow path regardless of size.',
+].join(' ')
 
 /** Fiber states that cannot own or serve a new lifecycle. */
 const INACTIVE_STATES: ReadonlySet<FiberState> = new Set([

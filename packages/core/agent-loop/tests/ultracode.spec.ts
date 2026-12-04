@@ -61,7 +61,9 @@ describe('ultracode', () => {
     await speak(ctx, agent, 'plan something substantial')
     expect(systemOf(adapter.requests[0])).toContain('Ultracode is on for this session.')
     expect(systemOf(adapter.requests[0])).toContain('workflow tool')
-    expect(systemOf(adapter.requests[0])).toContain('must start with a workflow')
+    expect(systemOf(adapter.requests[0])).toContain('must be carried by a real workflow')
+    expect(systemOf(adapter.requests[0])).toContain('worktrees or explicit file ownership')
+    expect(systemOf(adapter.requests[0])).toContain('final acceptance')
 
     // Selecting the same route without the policy drops the guidance.
     agent.model.select({ provider: 'mock', model: 'mock' })
