@@ -854,6 +854,9 @@ export class LlmRuntime extends TypertRemoteService {
       ...defaultMaxTokens === undefined ? {} : { defaultMaxTokens },
       ...resolved.systemPromptUpdate === undefined ? {} : { systemPromptUpdate: resolved.systemPromptUpdate },
       ...resolved.toolUpdate === undefined ? {} : { toolUpdate: resolved.toolUpdate },
+      // Only a literal true is a capability claim; anything else stays standard speed.
+      ...resolved.fastMode === true ? { fastMode: true } : {},
+      ...resolved.ultracode === true ? { ultracode: true } : {},
     }
     const reasoning = resolved.reasoning
     if (reasoning === undefined) return info
@@ -931,6 +934,12 @@ export class LlmRuntime extends TypertRemoteService {
     const defaulted = config.maxTokens === undefined && info.defaultMaxTokens !== undefined
       ? { ...config, maxTokens: info.defaultMaxTokens }
       : config
+    if (defaulted.speed === 'fast' && info.fastMode !== true) {
+      throw new LlmError(
+        `provider "${config.provider}" model "${config.model}" does not support fast mode`,
+        'UNSUPPORTED_SPEED',
+      )
+    }
     const reasoning = info.reasoning
     const requested = defaulted.reasoningEffort
     let resolvedConfig = defaulted

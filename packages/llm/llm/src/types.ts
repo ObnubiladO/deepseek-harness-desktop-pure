@@ -458,6 +458,10 @@ export interface LlmResolvedModelInfo extends LlmModelInfo {
   defaultMaxTokens?: number
   /** Adapter-owned selectable reasoning levels when exposed. */
   reasoning?: LlmModelReasoningInfo
+  /** Whether this route can serve `fast` speed; absent means standard speed only. */
+  fastMode?: boolean
+  /** Whether this route offers Ultracode; absent means the policy is not offered. */
+  ultracode?: boolean
   /** Declared mid-conversation system prompt handling; absent means only a leading system message is read. */
   systemPromptUpdate?: SystemPromptUpdate
   /** Declared mid-conversation tool declaration handling; absent means every request declares the complete tool list. */
@@ -567,6 +571,17 @@ export interface GenerateOptions<Purpose extends string = LlmRequestPurpose> {
   model: string
   /** Adapter-owned reasoning effort selected for this exact model. */
   reasoningEffort?: ReasoningEffortId
+  /**
+   * `fast` asks the route for its premium low-latency tier (Anthropic `speed`, OpenAI
+   * `service_tier`). Absent leaves standard speed. Routes that cannot serve it reject
+   * the call before provider I/O.
+   */
+  speed?: 'fast'
+  /**
+   * Session policy carried on the request for header reconstruction; adapters do not
+   * send it to a provider.
+   */
+  ultracode?: boolean
   /**
    * Ordered conversation messages, exactly as the provider sees them. A
    * loop-built request passes the derived history (dsh-agent-loop), whose

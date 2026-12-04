@@ -37,6 +37,9 @@ import { inboxProjectionDefinition } from './inbox.ts'
 import { DEFAULT_MAX_PARALLEL_TOOL_CALLS } from './constants.ts'
 import type {} from './runtime-context.ts'
 
+/** Guidance assembled into the system prompt while a Session runs with Ultracode on. */
+const ULTRACODE_DIRECTIVE = 'Ultracode is on for this session. Before doing anything else on a request, classify it. A substantive request — one that touches more than one file, needs investigation across the codebase, or takes several dependent steps — must start with a workflow: call the workflow tool first and let its steps do the reading, editing and verification. Do not begin a substantive request with shell exploration or with ordinary edit tools, and do not work step by step when a workflow can carry it. Only a single-file change or a plain question may be answered directly, and then say in one line that it is small while Ultracode is on. A literal "ultracode" in a user request asks for the workflow path regardless of size.'
+
 /** Fiber states that cannot own or serve a new lifecycle. */
 const INACTIVE_STATES: ReadonlySet<FiberState> = new Set([
   FiberState.UNLOADING,
@@ -299,6 +302,8 @@ export class AgentLoop extends Service implements AgentFactory {
       provider: z.string(),
       model: z.string(),
       reasoningEffort: z.string().min(1) as z<ReturnType<typeof ReasoningEffortId>>,
+      speed: z.string().min(1) as z<'fast'>,
+      ultracode: z.boolean(),
       maxTokens: z.number().step(1).min(1).max(Number.MAX_SAFE_INTEGER),
       cwd: z.string(),
       resumeSessionId: z.string(),
@@ -335,6 +340,13 @@ export class AgentLoop extends Service implements AgentFactory {
     ctx.effect(() => ctx.agents.setFactory(this), 'agentLoop.setFactory()')
     ctx.systemPrompt.variable('provider', context => context.modelSelection?.provider ?? context.agent?.options.provider)
     ctx.systemPrompt.variable('model', context => context.modelSelection?.model ?? context.agent?.options.model)
+    // Ultracode is a session policy, so its guidance is assembled from the captured step
+    // selection and contributes nothing while the switch is off.
+    ctx.systemPrompt.section({
+      name: 'ultracode',
+      order: 90,
+      text: context => context.modelSelection?.ultracode === true ? ULTRACODE_DIRECTIVE : '',
+    })
 
     for (const { id, sessionId, cwd, resumeSessionId, ...options } of this.config.agents) {
       const meta = cwd === undefined ? {} : { cwd }
@@ -370,10 +382,21 @@ export class AgentLoop extends Service implements AgentFactory {
   }
 
   private applyConfiguredRoute(agent: Agent, options: AgentOptions): void {
-    const { provider, model, reasoningEffort } = options
+    const { provider, model, reasoningEffort, speed, ultracode } = options
     if (!provider || !model) return
     const previous = agent.model.current()
-    const selection: ModelSelection = { provider, model, ...reasoningEffort === undefined ? {} : { reasoningEffort } }
+    const selection: ModelSelection = {
+      provider,
+      model,
+      ...reasoningEffort === undefined ? {} : { reasoningEffort },
+      ...speed === undefined ? {} : { speed },
+      ...ultracode === undefined ? {} : { ultracode },
+    }
+    if (selection.speed === undefined && previous !== undefined
+      && previous.provider === selection.provider && previous.model === selection.model
+      && previous.speed !== undefined) {
+      selection.speed = previous.speed
+    }
     if (selection.reasoningEffort === undefined && previous !== undefined
       && previous.provider === selection.provider && previous.model === selection.model
       && previous.reasoningEffort !== undefined) {

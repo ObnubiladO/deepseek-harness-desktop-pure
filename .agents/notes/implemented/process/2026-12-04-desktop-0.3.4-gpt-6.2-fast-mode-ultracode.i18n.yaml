@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-04-desktop-0.3.4-gpt-6.2-fast-mode-ultracode.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-04-desktop-0.3.4-gpt-6.2-fast-mode-ultracode.md
+/agent-note-deepdive-0-3-4-gpt-6-2-fast-mode-and-ultracode:
+  en: aa0d5d340acf87dc
+  zh: fc4348790845b316
+/agent-note-deepdive-0-3-4-gpt-6-2-fast-mode-and-ultracode/problem:
+  en: 58fb786909ac8756
+  zh: cb4fee2655d54835
+/agent-note-deepdive-0-3-4-gpt-6-2-fast-mode-and-ultracode/decision:
+  en: cf1b357a8ac97517
+  zh: 8379c361f9bb131e
+/agent-note-deepdive-0-3-4-gpt-6-2-fast-mode-and-ultracode/alternatives-considered:
+  en: 0b4fe24e35923abe
+  zh: 939b31515538705b
+/agent-note-deepdive-0-3-4-gpt-6-2-fast-mode-and-ultracode/consequences:
+  en: 6431dda8686568cc
+  zh: 7dd276bb63e9a2a2
