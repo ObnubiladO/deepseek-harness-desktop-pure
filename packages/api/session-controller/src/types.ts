@@ -92,6 +92,10 @@ export interface ModelSelection {
   readonly provider: string
   readonly model: string
   readonly reasoningEffort?: string
+  /** `fast` selects the route's premium low-latency tier; absent leaves standard speed. */
+  readonly speed?: 'fast'
+  /** Orchestrate substantive tasks as workflows instead of working step by step. */
+  readonly ultracode?: boolean
 }
 
 /** One adapter-owned reasoning effort for an exact model route. */
@@ -113,6 +117,10 @@ export interface ModelCatalogModel {
   readonly name: string
   readonly description?: string
   readonly reasoning?: ModelReasoning
+  /** Whether this route can serve Fast mode; absent means standard speed only. */
+  readonly fastMode?: boolean
+  /** Whether this route offers Ultracode; absent means the policy is not offered. */
+  readonly ultracode?: boolean
   /** Provider-authored label shown beside the name; display data only. */
   readonly badge?: LlmModelBadge
 }

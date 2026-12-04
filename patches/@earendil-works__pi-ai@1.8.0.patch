@@ -1,0 +1,85 @@
+diff --git a/dist/api/anthropic-messages.js b/dist/api/anthropic-messages.js
+index e54a4db070ccad890d530adf8fcda5e8acc31cd9..889504ae448fe2d838c682f8e8bd4dac8f2e8c5b 100644
+--- a/dist/api/anthropic-messages.js
++++ b/dist/api/anthropic-messages.js
+@@ -1020,6 +1020,8 @@ function buildParams(model, context, isOAuthToken, options, flags) {
+         max_tokens: options?.maxTokens ?? model.maxTokens,
+         stream: true,
+         ...(betaFeatures.length > 0 ? { betas: betaFeatures } : {}),
++        // DeepDive: expose Anthropic's Fast mode (speed) per request.
++        ...(options?.speed !== undefined ? { speed: options.speed } : {}),
+     };
+     // For OAuth tokens, we MUST include Claude Code identity
+     if (isOAuthToken) {
+diff --git a/dist/api/openai-completions.js b/dist/api/openai-completions.js
+index add29251fd9bef7ff0b15d151328905548f24f40..a7de3648a5d7a2274a52c3267b89e4c23f544745 100644
+--- a/dist/api/openai-completions.js
++++ b/dist/api/openai-completions.js
+@@ -388,6 +388,11 @@ export const stream = (model, context, options) => {
+                             if (!block.name && name) {
+                                 block.name = name;
+                             }
++                            // Gemini OpenAI-compatible endpoints require this signature on replay.
++                            const geminiThoughtSignature = toolCall.extra_content?.google?.thought_signature;
++                            if (typeof geminiThoughtSignature === "string" && geminiThoughtSignature.length > 0) {
++                                block.thoughtSignature = geminiThoughtSignature;
++                            }
+                             let delta = "";
+                             const input = state.input;
+                             if (toolCall.function?.arguments && input.kind === "json") {
+@@ -524,6 +529,8 @@ function buildParams(model, context, options, compat = getCompat(model), cacheRe
+             ? clampOpenAIPromptCacheKey(options?.sessionId)
+             : undefined,
+         prompt_cache_retention: cacheRetention === "long" && compat.supportsLongCacheRetention ? "24h" : undefined,
++        // DeepDive: expose OpenAI's Fast mode (service_tier) per request.
++        ...(options?.serviceTier !== undefined ? { service_tier: options.serviceTier } : {}),
+     };
+     if (compat.supportsUsageInStreaming !== false) {
+         params.stream_options = { include_usage: true };
+@@ -967,6 +974,9 @@ export function convertMessages(model, context, compat, options) {
+                             },
+                         };
+                     }
++                    const geminiThoughtSignature = tc.thoughtSignature && !decodeLegacyToolCallReasoningDetail(tc.thoughtSignature)
++                        ? tc.thoughtSignature
++                        : undefined;
+                     return {
+                         id: tc.id,
+                         type: "function",
+@@ -974,6 +984,7 @@ export function convertMessages(model, context, compat, options) {
+                             name: tc.name,
+                             arguments: JSON.stringify(tc.arguments),
+                         },
++                        ...(geminiThoughtSignature && { extra_content: { google: { thought_signature: geminiThoughtSignature } } }),
+                     };
+                 });
+             }
+diff --git a/dist/api/simple-options.js b/dist/api/simple-options.js
+index a119bf912008e77ec051af6d9701e24c9f2b468b..b0bd18392a0ec667c708655addb93fa133bd9e61 100644
+--- a/dist/api/simple-options.js
++++ b/dist/api/simple-options.js
+@@ -51,6 +51,9 @@ export function buildBaseOptions(model, context, options, apiKey) {
+         websocketConnectTimeoutMs: options?.websocketConnectTimeoutMs,
+         maxRetries: options?.maxRetries,
+         maxRetryDelayMs: options?.maxRetryDelayMs,
++        // DeepDive: forward the Fast-mode fields this seam sets.
++        serviceTier: options?.serviceTier,
++        speed: options?.speed,
+         metadata: options?.metadata,
+         env: options?.env,
+     };
+diff --git a/dist/types.d.ts b/dist/types.d.ts
+index 3d11ef451d1a88367a662ebabea20e3947f4fd61..6309b3f5604653f399ee869ba3357a54427a4bd8 100644
+--- a/dist/types.d.ts
++++ b/dist/types.d.ts
+@@ -249,6 +249,10 @@ export interface ImagesOptions extends ProviderRequestOptions<ImageModel<ImageAp
+ }
+ export type ProviderImagesOptions = ImagesOptions & Record<string, unknown>;
+ export interface SimpleStreamOptions extends StreamOptions {
++    /** DeepDive: premium low-latency tier, forwarded to adapters that support one. */
++    serviceTier?: string;
++    /** DeepDive: Anthropic Fast mode. */
++    speed?: "standard" | "fast";
+     /** Provider-neutral tool selection for simple requests. When omitted, adapters use provider-specific behavior. */
+     toolChoice?: ToolChoice;
+     reasoning?: ThinkingLevel;

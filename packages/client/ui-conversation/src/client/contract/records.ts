@@ -19,6 +19,10 @@ export interface AssistantRequestConfig {
   purpose?: string
   thinking?: string
   reasoningEffort?: string
+  /** `fast` when the request asked for the premium low-latency tier. */
+  speed?: 'fast'
+  /** Whether the step ran with the Ultracode policy on. */
+  ultracode?: boolean
   temperature?: number
   maxTokens?: number
   stop?: readonly string[]
